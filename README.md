@@ -22,8 +22,8 @@ The number is the machine code and the command afterwards is the Assembly comman
 11. 0x0B OR ; ORs x (Data bus) and Accumulator
 12. 0x0C NOT ; NOTs the Accumulator
 13. 0x0D XOR x ; XORs x (Data bus) and Accumulator
-14. 0x0E LTS ; Left Shifts the Acc
-15. 0x0F RTS ; Right Shifts the Acc
+14. 0x0E LTS x ; Left Shifts the Acc by x (Data bus)
+15. 0x0F RTS x ; Right Shifts the Acc by x (Data bus)
 16. 0x10 JGT x y ; Jumps to y (Data bus) if x (Condition bus) is greater than 0
 17. 0x11 JEQ x y ; Jumps to y (Data bus) if x (Condition bus) is equal to 0
 18. 0x12 JGE x y ; Jumps to y (Data bus) if x (Condition bus) is greater than or equal to 0

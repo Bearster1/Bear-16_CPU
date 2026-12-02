@@ -374,8 +374,8 @@ def expression(equationSide: list[str]) -> list[str]:
                 case "^": decodedAssembly.append("    XOR " + val)
                 case "|": decodedAssembly.append("    OR " + val)
                 case "&": decodedAssembly.append("    AND " + val)
-                case "<<": decodedAssembly.append("    LTS")
-                case ">>": decodedAssembly.append("    RTS")
+                case "<<": decodedAssembly.append("    LTS " + val)
+                case ">>": decodedAssembly.append("    RTS " + val)
                 case "_": decodedAssembly.append("    NEG")
                 case "~": decodedAssembly.append("    NOT")
             getNextVal = False

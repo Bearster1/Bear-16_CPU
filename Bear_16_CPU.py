@@ -62,10 +62,10 @@ class accumulator(register):
         self.data = self.accFixBits(0xFFFF - fixBits(self.data))
     def bitwiseXor(self, register: object) -> None:
         self.data = self.accFixBits(self.data ^ register.read()) # type: ignore
-    def leftShift(self) -> None:
-        self.data = self.accFixBits(fixBits(self.data) << 1)
-    def rightShift(self) -> None:
-        self.data = self.accFixBits(fixBits(self.data) >> 1)
+    def leftShift(self, register: object) -> None:
+        self.data = self.accFixBits(fixBits(self.data) << fixBits(register.read())) # type: ignore
+    def rightShift(self, register: object) -> None:
+        self.data = self.accFixBits(fixBits(self.data) >> fixBits(register.read())) # type: ignore
 
 class stackPointer(register):
     def __init__(self, mem: object) -> None:
@@ -269,9 +269,9 @@ class CPU:
             case 10: self.acc.bitwiseAnd(self.data_bus) # AND x ; ANDs x (Data bus) and Accumulator
             case 11: self.acc.bitwiseOr(self.data_bus) # OR ; ORs x (Data bus) and Accumulator
             case 12: self.acc.bitwiseNot() # NOT ; NOTs the Accumulator
-            case 13: self.acc.bitwiseXor(self.data_bus) # XOR ; XORs x (Data bus) and Accumulator
-            case 14: self.acc.leftShift() # LTS ; Left Shifts the Acc
-            case 15: self.acc.rightShift() # RTS ; Right Shifts the Acc
+            case 13: self.acc.bitwiseXor(self.data_bus) # XOR x ; XORs x (Data bus) and Accumulator
+            case 14: self.acc.leftShift(self.data_bus) # LTS x ; Left Shifts the Acc by x (Data bus)
+            case 15: self.acc.rightShift(self.data_bus) # RTS x ; Right Shifts the Acc by x (Data bus)
 
 
             case 16: # JGT x y ; Jumps to y (Data bus) if x (Condition bus) is greater than 0
