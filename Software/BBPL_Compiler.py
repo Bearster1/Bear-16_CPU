@@ -89,7 +89,7 @@ def decode(fileName: str) -> list[str]:
                 assembly.append(line)
     return assembly
 
-tokens = ["+", "-", "^", "|", "&", "<<", ">>", "_", "~"] # _ is for negate    
+tokens = ["+", "-", "^", "|", "&", "<<", ">>", "_", "~", "ADDC", "SUBC"] # _ is for negate    
     
 def decodeSpecial(line: str) -> list[str]:
     decodedAssembly = []
@@ -350,7 +350,20 @@ def logicExpression(equationSide: list[str], name: str) -> list[str]:
     return decodedAssembly
 
 def expression(equationSide: list[str]) -> list[str]:
+    brackets = False
+    for val in equationSide:
+        if val == "(" or val == ")":
+            brackets = True
+            break
+
     decodedAssembly = []
+
+    if brackets:
+        # This requires a tree expression
+
+        # TREE EXPRESSIONS WILL DO THE BRACKETS RIGHT TO LEFT. 10 - 5 & 3 will do the 5 & 3 first then do 10 - that.
+        decodedAssembly = treeExpression(equationSide)
+        return decodedAssembly
 
     if equationSide[0] in variables:
         address = "$" + hex((variables.index(equationSide[0]) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
@@ -378,6 +391,9 @@ def expression(equationSide: list[str]) -> list[str]:
                 case ">>": decodedAssembly.append("    RTS " + val)
                 case "_": decodedAssembly.append("    NEG")
                 case "~": decodedAssembly.append("    NOT")
+
+                case "ADDC": decodedAssembly.append("    ADDC " + val)
+                case "SUBC": decodedAssembly.append("    SUBC " + val)
             getNextVal = False
 
         if lastVal in variables:
@@ -386,6 +402,51 @@ def expression(equationSide: list[str]) -> list[str]:
         if val in tokens:
             getNextVal = True
         lastVal = val
+
+    return decodedAssembly
+
+def treeExpression(equationSide: list[str]) -> list[str]:
+    equationSide.insert(0, "(")
+    equationSide.append(")")
+    decodedAssembly = []
+    storedEquations = []
+
+    decodedAssembly.append("    PUSH r0")
+    for val in equationSide:
+        if val == "(":
+            # Unsure
+            storedEquations.append("|")
+        elif val == ")":
+            equation = storedEquations.pop()
+            while equation != "|":
+                decodedAssembly.append("    POP r0")
+                decodedAssembly.append("    POP acc")
+                match equation:
+                    case "+": decodedAssembly.append("    ADD r0")
+                    case "-": decodedAssembly.append("    SUB r0")
+                    case "^": decodedAssembly.append("    XOR r0")
+                    case "|": decodedAssembly.append("    OR r0")
+                    case "&": decodedAssembly.append("    AND r0")
+                    case "<<": decodedAssembly.append("    LTS r0")
+                    case ">>": decodedAssembly.append("    RTS r0")
+                    case "_": decodedAssembly.append("    NEG")
+                    case "~": decodedAssembly.append("    NOT")
+
+                    case "ADDC": decodedAssembly.append("    ADDC r0")
+                    case "SUBC": decodedAssembly.append("    SUBC r0")
+                decodedAssembly.append("    PUSH acc")
+
+                equation = storedEquations.pop()
+        elif val in variables:
+            address = "$" + hex((variables.index(val) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
+            decodedAssembly.append(f"    LDM r0 {address}")
+            decodedAssembly.append("    PUSH r0")
+        elif val in tokens:
+            # This is a equation
+            storedEquations.append(val)
+        else:
+            decodedAssembly.append(f"    PUSH {val}")
+    decodedAssembly.append("    POP r0")
 
     return decodedAssembly
 

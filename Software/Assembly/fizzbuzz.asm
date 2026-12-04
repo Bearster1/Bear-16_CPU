@@ -1,23 +1,6 @@
 Fizz = 3
 Buzz = 5
 BBPLMain:
-    LDR acc ","
-    PUSH acc
-    LDR acc 5
-    PUSH acc
-    LDR acc 9
-    PUSH acc
-    LDR acc ","
-    PUSH acc
-    LDR acc 'h'
-    PUSH acc
-    LDR acc ','
-    PUSH acc
-    LDR acc "#"
-    PUSH acc
-    LDR acc "'"
-    PUSH acc
-    JSR printNum
     LDR acc $0000
     STM acc $0500
     LDR acc $0000
@@ -132,7 +115,7 @@ firstHexLoop:
     SUB 1
     PUSH acc
     LDR acc r0
-    RTS
+    RTS 1
     LDR r0 acc
     JMP firstHexLoop
 firstHexLoopend:
@@ -150,7 +133,7 @@ secondHexLoop:
     SUB 1
     PUSH acc
     LDR acc r0
-    RTS
+    RTS 1
     LDR r0 acc
     JMP secondHexLoop
 secondHexLoopend:
@@ -168,7 +151,7 @@ thirdHexLoop:
     SUB 1
     PUSH acc
     LDR acc r0
-    RTS
+    RTS 1
     LDR r0 acc
     JMP thirdHexLoop
 thirdHexLoopend:
