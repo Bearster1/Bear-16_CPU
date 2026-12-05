@@ -10,6 +10,8 @@ import shlex  # noqa: N999
 #   while loops
 #   subroutines with parameters
 #   larger expressions (for example r0 = r5 + $0010)
+#   variables
+#   arrays (Currently you cannot use this in logic expressions. You also can't address using " ")
 # This will still use the basic assembly registers as variables but it will have additional features such as if statements, for loops, while loops.
 # The indicator for a special line is brackets ()
 # Multi-line statements (if, for, while, subroutines) must have the name before the bracket, this is for everything included in them.
@@ -26,7 +28,37 @@ variables = []
 variableStart = 0x0500
 variableEnd = 0x0600
 
+arrayStart = 0x1000
+arrayEnd = 0x2000
+
+arrayNext = arrayStart
+
 labelCounter = 0
+
+def makeHex(number: int) -> str:
+    return "$" + hex( number & 0xFFFF).replace('0x', '').zfill(4)
+
+def base(number: str) -> int:
+    number = number.strip()
+    if number[0] == "$":
+        # Hex
+
+        number = number[1:]
+        value = int(number, 16)
+    elif number[0] == "%":
+        # Bin
+        
+        number = number[1:]
+        value = int(number, 2)
+    elif number[0] == "£":
+        # Oct
+
+        number = number[1:]
+        value = int(number, 8)
+    else:
+        # Den
+        value = int(number)
+    return value
 
 def getFile() -> str:
     while True:
@@ -230,6 +262,36 @@ def decodeSpecial(line: str) -> list[str]:
 
         variables.append(name)
 
+    elif "arr" in line:
+            address = ( len(variables) + variableStart) & 0xFFFF
+            if address >= variableEnd:
+                print(f"You must have less than {variableEnd - variableStart} variable", end="")
+                if variableEnd - variableStart == 1: print(".")
+                else: print("s.")
+    
+                return ["FAIL"]
+            address = "$" + hex(( len(variables) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
+    
+            equationSide = line.split("(", maxsplit=1)[1].strip()[:-1]
+            equationSide = shlex.split(equationSide, posix=False)
+    
+            size = base(equationSide[0])
+
+            global arrayNext
+            decodedAssembly.append(f"    LDR acc {makeHex(size)}")
+            decodedAssembly.append(f"    STM acc {makeHex(arrayNext)}")
+
+            decodedAssembly.append(f"    LDR acc {makeHex(arrayNext + 1)}")
+            decodedAssembly.append(f"    STM acc {address}")
+    
+            variables.append(name)
+
+            arrayNext += size
+
+            if arrayNext >= arrayEnd:
+                print(f"You must have less than {arrayEnd - arrayStart} elements in an array.", end="")
+                return ["FAIL"]
+
     else:
         # Calculation
 
@@ -244,7 +306,33 @@ def decodeSpecial(line: str) -> list[str]:
         for codeLine in expressionAssembly:
             decodedAssembly.append(codeLine)
 
-        if sides[0] in variables:
+        if "[" in sides[0]:
+            parts = sides[0][:-1].split('[', maxsplit=1)
+            name = parts[0]
+            decodedAssembly.append("    PUSH r0")
+            decodedAssembly.append("    PUSH acc")
+
+            address = "$" + hex((variables.index(name) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
+            decodedAssembly.append(f"    LDM acc {address}") # This holds the address of the start of the array
+            decodedAssembly.append("    PUSH acc") # push acc to decode expression of array
+
+            equationPart = shlex.split(parts[1], posix=False)
+
+            equationAssembly = expression(equationPart)
+            for codeLine in equationAssembly:
+                decodedAssembly.append(codeLine)
+
+            # acc now contains the index to get
+            decodedAssembly.append("    POP r0")
+            decodedAssembly.append("    ADD r0")
+            # acc now contains the address of the index
+            decodedAssembly.append("    POP r0")
+            # r0 now contains the data
+            decodedAssembly.append("    STM r0 acc")
+
+
+            decodedAssembly.append("    POP r0")
+        elif sides[0] in variables:
             address = "$" + hex((variables.index(sides[0]) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
             decodedAssembly.append(f"    STM acc {address}")
         else:
@@ -351,10 +439,12 @@ def logicExpression(equationSide: list[str], name: str) -> list[str]:
 
 def expression(equationSide: list[str]) -> list[str]:
     brackets = False
-    for val in equationSide:
+
+    for i in range(len(equationSide)):
+        val = equationSide[i]
         if val == "(" or val == ")":
             brackets = True
-            break
+
 
     decodedAssembly = []
 
@@ -364,10 +454,25 @@ def expression(equationSide: list[str]) -> list[str]:
         # TREE EXPRESSIONS WILL DO THE BRACKETS RIGHT TO LEFT. 10 - 5 & 3 will do the 5 & 3 first then do 10 - that.
         decodedAssembly = treeExpression(equationSide)
         return decodedAssembly
-
+    
     if equationSide[0] in variables:
         address = "$" + hex((variables.index(equationSide[0]) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
         decodedAssembly.append(f"    LDM acc {address}")
+    elif equationSide[0].split("[")[0] in variables:
+        arrayParts = equationSide[0][:-1].split("[", maxsplit=1)
+        decodedAssembly.append("    PUSH r0")
+        if arrayParts[1] in variables:
+            address = "$" + hex((variables.index(arrayParts[1]) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
+            decodedAssembly.append(f"    LDM r0 {address}")
+        else:
+            decodedAssembly.append(f"    LDR r0 {arrayParts[1]}")
+                    
+        arrayAddress = "$" + hex((variables.index(arrayParts[0]) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
+        decodedAssembly.append(f"    LDM acc {arrayAddress}")
+        decodedAssembly.append("    ADD r0")
+
+        decodedAssembly.append("    LDM acc acc")
+        decodedAssembly.append("    POP r0")
     else:
         decodedAssembly.append("    LDR acc " + equationSide[0])
     equationSide = equationSide[1:]
@@ -375,11 +480,32 @@ def expression(equationSide: list[str]) -> list[str]:
     getNextVal = False
     for val in equationSide:
         if getNextVal:
+            popR0 = False
             if val in variables:
                 address = "$" + hex((variables.index(val) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
                 decodedAssembly.append("    PUSH r0")
                 decodedAssembly.append(f"    LDM r0 {address}")
                 val = "r0"
+                popR0 = True
+            elif val.split("[")[0] in variables:
+                arrayParts = val[:-1].split("[", maxsplit=1)
+                decodedAssembly.append("    PUSH r0")
+                if arrayParts[1] in variables:
+                    address = "$" + hex((variables.index(arrayParts[1]) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
+                    decodedAssembly.append(f"    LDM r0 {address}")
+                else:
+                    decodedAssembly.append(f"    LDR r0 {arrayParts[1]}")
+                    
+                arrayAddress = "$" + hex((variables.index(arrayParts[0]) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
+                decodedAssembly.append("    PUSH acc")
+                decodedAssembly.append(f"    LDM acc {arrayAddress}")
+                decodedAssembly.append("    ADD r0")
+
+                decodedAssembly.append("    LDM r0 acc")
+                decodedAssembly.append("    POP acc")
+
+                val = "r0"
+                popR0 = True
 
             match lastVal:
                 case "+": decodedAssembly.append("    ADD " + val)
@@ -396,8 +522,8 @@ def expression(equationSide: list[str]) -> list[str]:
                 case "SUBC": decodedAssembly.append("    SUBC " + val)
             getNextVal = False
 
-        if lastVal in variables:
-            decodedAssembly.append("    POP r0")
+            if popR0:
+                decodedAssembly.append("    POP r0")
     
         if val in tokens:
             getNextVal = True
@@ -441,11 +567,28 @@ def treeExpression(equationSide: list[str]) -> list[str]:
             address = "$" + hex((variables.index(val) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
             decodedAssembly.append(f"    LDM r0 {address}")
             decodedAssembly.append("    PUSH r0")
+        elif val.split("[")[0] in variables:
+            arrayParts = val[:-1].split("[", maxsplit=1)
+            if arrayParts[1] in variables:
+                address = "$" + hex((variables.index(arrayParts[1]) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
+                decodedAssembly.append(f"    LDM r0 {address}")
+            else:
+                decodedAssembly.append(f"    LDR r0 {arrayParts[1]}")
+                    
+            arrayAddress = "$" + hex((variables.index(arrayParts[0]) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
+            decodedAssembly.append("    PUSH acc")
+            decodedAssembly.append(f"    LDM acc {arrayAddress}")
+            decodedAssembly.append("    ADD r0")
+
+            decodedAssembly.append("    LDM r0 acc")
+            decodedAssembly.append("    POP acc")
+            decodedAssembly.append("    PUSH r0")
         elif val in tokens:
             # This is a equation
             storedEquations.append(val)
         else:
             decodedAssembly.append(f"    PUSH {val}")
+    decodedAssembly.pop()
     decodedAssembly.append("    POP r0")
 
     return decodedAssembly
@@ -482,7 +625,7 @@ def letterSplit(string: str, char: str = " ") -> list[str]:
 
 def main():
     print("Welcome to the BBPL Compiler")
-    fileName = getFile()
+    fileName ="test.bbpl"# getFile()
     assembly = decode(fileName)
     if assembly[0] == "FAIL":
         print("An error occurred.")

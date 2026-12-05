@@ -144,6 +144,8 @@ class memory:
             self.data[address] = data
 
     def store(self, data: int, address: int) -> None:
+        if address == 0x44:
+            print("HELP LINE", hex(self.cpu.PC.read()))
         address = fixBits(address)
         data = fixBits(data)
 

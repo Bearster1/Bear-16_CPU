@@ -324,6 +324,7 @@ def loadIncludes(instructions: list[str]) -> list[str]:
         name = instruction[8:].strip()
         try:
             if name in nestedFiles:
+                print(nestedFiles)
                 print(f"A file contains an nested include of {name}.")
                 return ["FAIL"]
             

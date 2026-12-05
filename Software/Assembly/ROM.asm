@@ -11,6 +11,9 @@ PrintStackEnd       = $0400
 VariablesStart      = $0500
 VariablesEnd        = $0600
 
+ArraysStart         = $1000
+ArraysEnd           = $2000
+
 TermOut             = $6002
 TermClock           = $6003
 
@@ -490,7 +493,7 @@ shiftedKeyboard:
 
 shiftedKeyboardLoop:
     LDR acc r1
-    RTS ; Right Shifts the Acc
+    RTS 1 ; Right Shifts the Acc
     LDR r1 acc
 
     LDR acc r0
@@ -761,4 +764,9 @@ loop0End:
 
 BBPLCode:
     ; Place the code generated from the BBPL compiler here:
-.include fizzbuzz.asm
+.include test.asm
+
+    ; Place the code generated from the BBPL compiler above here.
+    PUSH "\n"
+    JSR outChar
+    RSR

@@ -1,3 +1,6 @@
 BBPLTreeTestMain:
-    r1 = (( 5 + ( ( 10 - 5 ) & 3 ) ) & ( 10 + 2 - 3 ))
-    r2 = (10 - 5 & 3)
+    arr name($10)
+    name[0] = ("D")
+    r0 = (name[0] - 3 )
+
+    call outChar(name[0] - 2)
