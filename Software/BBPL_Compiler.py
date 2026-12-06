@@ -199,7 +199,11 @@ def decodeSpecial(line: str) -> list[str]:
         # Function
         decodedAssembly.append(f"{name}:")
         decodedAssembly.append("    POP r0")
-        parameters = line.split("(", maxsplit=1)[1].replace(' ', '')[:-2].split(',')
+        reverse_parameters = line.split("(", maxsplit=1)[1].replace(' ', '')[:-2].split(',')
+        parameters = []
+        for i in range(len(reverse_parameters)-1, -1, -1):
+            parameters.append(reverse_parameters[i])
+        
         for parameter in parameters:
             if parameter in variables:
                 address = "$" + hex((variables.index(parameter) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
