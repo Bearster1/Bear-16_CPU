@@ -206,6 +206,9 @@ def decodeSpecial(line: str) -> list[str]:
             parameters.append(reverse_parameters[i])
         
         for parameter in parameters:
+            if parameter == "":
+                continue
+
             if parameter in variables:
                 address = "$" + hex((variables.index(parameter) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
                 decodedAssembly.append("    POP acc")
@@ -635,7 +638,6 @@ def letterSplit(string: str, char: str = " ") -> list[str]:
 
     return splits
 
-nestedFiles = []
 def loadIncludes(instructions: list[str]) -> list[str]:
     new_instructions = []
 
@@ -670,8 +672,11 @@ def loadIncludes(instructions: list[str]) -> list[str]:
     return new_instructions
 
 def main():
+    global nestedFiles
+    nestedFiles = []
+
     print("Welcome to the BBPL Compiler")
-    fileName = getFile()
+    fileName = "ROM.bbpl"#getFile()
     nestedFiles.append(fileName)
     assembly = decode(fileName)
     if assembly[0] == "FAIL":

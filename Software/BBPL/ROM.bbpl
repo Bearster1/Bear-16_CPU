@@ -1,0 +1,55 @@
+.org $8000
+
+; Code conventions:
+; Variables, zstrings and Bitmaps are named using Pascal Case
+; Subroutines are named using Camel Case
+; For things where it is either True or False use $FFFF for True and $0000 for False
+
+start:
+    ; Startup calls:
+    call keyboardStartup()
+
+    
+
+    call printWithEnd(BIOSStartup, "\n")
+lineStart:
+    call print(LineCall)
+
+getChar:
+    call keyboardInput() ; get the char
+    ; top of the stack has the character inputted
+    POP r2
+
+    call keyboardSpecialCharFix(r2) ; make special chars 0 to not print them
+
+    POP r2
+    JEQ r2 getChar
+
+    var inputChar(r2)
+
+    call outChar(inputChar) ; echo char
+
+    if commandEnd(inputChar = "\n"):
+        ;call executeCommand()
+        call outChar("\n")
+        JMP lineStart
+    endif commandEnd()
+
+    r2 = (inputChar)
+    PUSH r2
+
+    JMP getChar
+
+
+loop:
+    JMP loop
+
+; Call terminal module
+.include terminal.bbpl
+; Call keyboard module
+.include keyboard.bbpl
+
+BIOSStartup:
+.zstring "Bear-BIOS"
+LineCall:
+.zstring "> "

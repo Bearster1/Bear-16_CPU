@@ -1,0 +1,142 @@
+KeyboardStart       = $7000
+KeyboardEnd         = $7100
+
+function keyboardStartup():
+    var keyboardPointer(KeyboardStart)
+    var shiftFlag($0000)
+
+    return keyboardStartup()
+
+function keyboardInput():
+    r0 = (keyboardPointer)
+    LDM r1 r0 ; r1 has the inputted character
+
+    if keyboardCheckZero(r1 = 0):
+        return keyboardInput(0)
+    endif keyboardCheckZero()
+
+    r1 = (r1 + KeyboardMap - 1) ; Get address
+    LDM r2 r1 ; r2 has the ascii
+
+    if keyboardCheckShift(shiftFlag != 0):
+        r2 = (r2 >> 8)
+    endif keyboardCheckShift()
+.word $FF02
+    r2 = (r2 & $FF)
+
+    if keyboardCheckShiftPressed(r2 = $DB or r2 = $DF):
+        shiftFlag = (shiftFlag ~ 0) ; NOT shiftFlag
+    endif keyboardCheckShiftPressed()
+
+    keyboardPointer = (keyboardPointer + 1)
+    if resetKeyboardPointer(keyboardPointer = KeyboardEnd):
+        keyboardPointer = (KeyboardStart)
+    endif resetKeyboardPointer()
+
+    return keyboardInput(r2)
+
+function keyboardSpecialCharFix(r2):
+    if keyboardSpecialCharCheck(r2 > $C0):
+        return keyboardSpecialCharFix(0)
+    endif keyboardSpecialCharCheck()
+
+    return keyboardSpecialCharFix(r2)
+
+KeyboardMap: ; This map will work where the first byte is the shifted character and the second byte is hte unshifted character. If the key doesn't have an ascii character it will just return $0000
+.word $1B1B ; ESC
+.word $C0C0 ; F1 Since F command characters don't have an ascii I am just using C0 to mean F1
+.word $C1C1 ; F2
+.word $C2C2 ; F3
+.word $C3C3 ; F4
+.word $C4C4 ; F5
+.word $C5C5 ; F6
+.word $C6C6 ; F7
+.word $C7C7 ; F8
+.word $C8C8 ; F9
+.word $C9C9 ; F10
+.word $CACA ; F11
+.word $CBCB ; F12
+.word $CCCC ; Print Screen
+.word $CDCD ; Scroll Lock
+.word $CECE ; Pause
+.word $CFCF ; Insert
+.word $D0D0 ; Home
+.word $D1D1 ; Page Up
+.word $7F7F ; Delete
+.word $D3D3 ; End
+.word $D4D4 ; Page Down
+.word $D5D5 ; Num Lock
+.word $D6D6 ; Left
+.word $D7D7 ; Right
+.word $D8D8 ; Up
+.word $D9D9 ; Down
+
+; These next characters have shifts attached so the format will be: Unshifted Character | Shifted Character
+.word $AC60 ; ` | ¬
+.word $2131 ; 1 | !
+.word $2232 ; 2 | "
+.word $A333 ; 3 | £
+.word $2434 ; 4 | $
+.word $2535 ; 5 | %
+.word $5E36 ; 6 | ^
+.word $2637 ; 7 | &
+.word $2A38 ; 8 | *
+.word $2839 ; 9 | (
+.word $2930 ; 0 | )
+.word $5F2D ; - | _
+.word $2B3D ; = | +
+
+.word $0808 ; Backspace
+.word $0909 ; Tab
+
+.word $4161 ; a | A
+.word $4262 ; b | B
+.word $4363 ; c | C
+.word $4464 ; d | D
+.word $4565 ; e | E
+.word $4666 ; f | F
+.word $4767 ; g | G
+.word $4868 ; h | H 
+.word $4969 ; i | I
+.word $4A6A ; j | J
+.word $4B6B ; k | K
+.word $4C6C ; l | L
+.word $4D6D ; m | M
+.word $4E6E ; n | N
+.word $4F6F ; o | O
+.word $5070 ; p | P
+.word $5171 ; q | Q
+.word $5272 ; r | R
+.word $5373 ; s | S
+.word $5474 ; t | T
+.word $5575 ; u | U
+.word $5676 ; v | V
+.word $5777 ; w | W
+.word $5878 ; x | X
+.word $5979 ; y | Y
+.word $5A7A ; z | Z
+.word $7B5B ; [ | { 
+.word $7D5D ; ] | }
+
+.word $DADA ; Caps Lock
+.word $DBDB ; Shift
+.word $0A0A ; Enter
+.word $DDDD ; Control
+.word $DEDE ; Left Windows
+.word $DFDF ; Right Shift
+.word $E0E0 ; Alt
+.word $2020 ; Space
+.word $E1E1 ; Menu
+.word $E2E2 ; Right Control
+
+.word $3A3B ; ; | :
+.word $4027 ; ' | @
+.word $7E23 ; # | ~
+.word $7C5C ; \ | |
+.word $3C2C ; , | <
+.word $3E2E ; . | >
+.word $3F2F ; / | ?
+
+.word $2A2A ; *
+.word $2B2B ; +
+.word $2E2E ; .

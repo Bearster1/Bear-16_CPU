@@ -1,0 +1,27 @@
+TermOut             = $6002
+TermClock           = $6003
+
+function outChar(r1):
+    STM r1 TermOut
+
+    LDR r1 $FFFF
+    STM r1 TermClock
+
+    return outChar()
+
+function print(r2):
+    LDM r3 r2
+    while printLoop(r3 != 0):
+        LDM r3 r2
+        r2 = (r2 + 1)
+
+        call outChar(r3)
+    endwhile printLoop()
+
+    return print()
+
+function printWithEnd(r2, r4):
+    call print(r2)
+    call outChar(r4)
+
+    return printWithEnd()
