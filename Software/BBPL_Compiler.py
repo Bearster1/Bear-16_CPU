@@ -84,8 +84,13 @@ def writeFile(fileName: str, assembly: list[str]) -> None:
 
 def decode(fileName: str) -> list[str]:
     assembly = []
+    code = []
     with open(f"Bear-16_CPU/Software/BBPL/{fileName}", "r") as file:
         for line in file:
+            code.append(line.replace('\n', ''))
+        code = loadIncludes(code)
+
+        for line in code:
             specialLine = False
             line = line.replace('\n', '')
             if ";" in line or "(" in line:
@@ -623,9 +628,44 @@ def letterSplit(string: str, char: str = " ") -> list[str]:
 
     return splits
 
+nestedFiles = []
+def loadIncludes(instructions: list[str]) -> list[str]:
+    new_instructions = []
+
+    hasInclude = False
+    for instruction in instructions:
+        if instruction[:8] != ".include":
+            new_instructions.append(instruction)
+            continue
+        if instruction[-5:] != ".bbpl":
+            new_instructions.append(instruction)
+            continue
+
+        name = instruction[8:].strip()
+        try:
+            if name in nestedFiles:
+                print(f"A file contains an nested include of {name}.")
+                return ["FAIL"]
+            
+            with open(f"Bear-16_CPU/Software/BBPL/{name}", "r") as includedFile:
+                for line in includedFile:
+                    new_instructions.append(line.replace('\n', ''))
+                nestedFiles.append(name)
+        except FileNotFoundError:
+            print(f"File {name} does not exist.")
+            return ["FAIL"]
+        hasInclude = True
+
+    if hasInclude:
+        new_instructions = loadIncludes(new_instructions)
+        nestedFiles.pop()
+
+    return new_instructions
+
 def main():
     print("Welcome to the BBPL Compiler")
-    fileName ="test.bbpl"# getFile()
+    fileName = getFile()
+    nestedFiles.append(fileName)
     assembly = decode(fileName)
     if assembly[0] == "FAIL":
         print("An error occurred.")
