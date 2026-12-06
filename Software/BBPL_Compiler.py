@@ -137,10 +137,11 @@ def decodeSpecial(line: str) -> list[str]:
             tokenInLine = True
             break
     name = line.split(maxsplit=1)[1].split('(', maxsplit=1)[0]
+    instruction = line.strip().split(maxsplit=1)[0]
 
-    if "for" in line:
+    if "for" == instruction[:3] or "for" == instruction[3:6]:
         # For loop
-        if "end" in line:
+        if "end" in instruction:
             # for loop end
             decodedAssembly.append(f"    JMP {name}")
             decodedAssembly.append(f"{name}end:")
@@ -160,9 +161,9 @@ def decodeSpecial(line: str) -> list[str]:
             decodedAssembly.append("    SUB 1")
             decodedAssembly.append("    PUSH acc")
 
-    elif "while" in line:
+    elif "while" == instruction[:5] or "while" == instruction[3:8]:
         # While loop
-        if "end" in line:
+        if "end" in instruction:
             decodedAssembly.append(f"    JMP {name}")
             decodedAssembly.append(f"{name}end:")
         else:
@@ -178,9 +179,9 @@ def decodeSpecial(line: str) -> list[str]:
             for codeLine in expressionAssembly:
                 decodedAssembly.append(codeLine)  # noqa: PERF402
 
-    elif "if" in line:
+    elif "if" == instruction[:2] or "if" == instruction[3:5]:
         # If statement
-        if "end" in line:
+        if "end" in instruction:
             decodedAssembly.append(f"{name}end:")
         else:
             decodedAssembly.append(f"{name}:")
@@ -195,7 +196,7 @@ def decodeSpecial(line: str) -> list[str]:
             for codeLine in expressionAssembly:
                 decodedAssembly.append(codeLine)  # noqa: PERF402
 
-    elif "function" in line:
+    elif "function" == instruction:
         # Function
         decodedAssembly.append(f"{name}:")
         decodedAssembly.append("    POP r0")
@@ -213,7 +214,7 @@ def decodeSpecial(line: str) -> list[str]:
                 decodedAssembly.append(f"    POP {parameter}")
         decodedAssembly.append("    PUSH r0")
 
-    elif "return" in line:
+    elif "return" == instruction:
         # Return
         decodedAssembly.append("    POP r0")
         unsplit_returnVals = line.split("(", maxsplit=1)[1].strip()[:-1]
@@ -233,13 +234,15 @@ def decodeSpecial(line: str) -> list[str]:
         decodedAssembly.append("    PUSH r0")
         decodedAssembly.append("    RSR")
 
-    elif "call" in line:
+    elif "call" == instruction:
         # calling a function
-        unsplit_parameters = line.split("(", maxsplit=1)[1][:-1]
+        unsplit_parameters = line.split("(", maxsplit=1)[1].strip()[:-1]
 
         parameters = letterSplit(unsplit_parameters, ",")
                 
         for parameter in parameters:
+            if parameter == "":
+                continue
             equationSide = shlex.split(parameter.strip(), posix=False)
 
             expressionAssembly = expression(equationSide)
@@ -249,7 +252,7 @@ def decodeSpecial(line: str) -> list[str]:
             decodedAssembly.append("    PUSH acc")
         decodedAssembly.append(f"    JSR {name}")
 
-    elif "var" in line:
+    elif "var" == instruction:
         address = ( len(variables) + variableStart) & 0xFFFF
         if address >= variableEnd:
             print(f"You must have less than {variableEnd - variableStart} variable", end="")
@@ -271,7 +274,7 @@ def decodeSpecial(line: str) -> list[str]:
 
         variables.append(name)
 
-    elif "arr" in line:
+    elif "arr" == instruction:
             address = ( len(variables) + variableStart) & 0xFFFF
             if address >= variableEnd:
                 print(f"You must have less than {variableEnd - variableStart} variable", end="")
@@ -463,7 +466,7 @@ def expression(equationSide: list[str]) -> list[str]:
         # TREE EXPRESSIONS WILL DO THE BRACKETS RIGHT TO LEFT. 10 - 5 & 3 will do the 5 & 3 first then do 10 - that.
         decodedAssembly = treeExpression(equationSide)
         return decodedAssembly
-    
+
     if equationSide[0] in variables:
         address = "$" + hex((variables.index(equationSide[0]) + variableStart) & 0xFFFF).replace('0x', '').zfill(4)
         decodedAssembly.append(f"    LDM acc {address}")
