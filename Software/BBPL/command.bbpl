@@ -1,0 +1,112 @@
+CommandStackStart   = $0700
+CommandStackEnd     = $0800
+
+function commandStartup():
+    var commandPointer(CommandStackStart)
+
+    return commandStartup()
+
+function commandExecute():
+    LDR r0 1
+    LDR r1 CommandAddresses
+    while commandCountNumber(r0 != 0):
+        LDM r0 r1
+        r1 = (r1 + 1)
+    endwhile commandCountNumber()
+    r1 = (r1 - 1 - CommandAddresses)
+    
+    for commandExecuteLoop(r1):
+        POP r0
+        PUSH r0
+
+        r0 = (CommandWords + r0)
+        LDM r0 r0
+
+        call compareStrings(r0, CommandStackStart)
+        POP r0
+
+        if checkCommandCompare(r0 != 0):
+            POP r0 ; Clear loop
+
+            r0 = (CommandAddresses + r0)
+            LDM r0 r0
+            JSR r0
+
+            JMP commandExecuteLoopend
+        endif checkCommandCompare()
+    endfor commandExecuteLoop()
+
+    while commandEcho(commandPointer != CommandStackStart):
+        call popCommandStack()
+        POP r1
+    endwhile commandEcho()
+    
+    return commandExecute()
+
+function pushCommandStack(r1):
+    r2 = (commandPointer)
+    if commandCheckBackspace(r1 = "\b"):
+        call popCommandStack()
+        POP r1
+        return pushCommandStack()
+    endif commandCheckBackspace()
+
+    STM r1 r2
+
+    commandPointer = (commandPointer + 1)
+
+    if commandPointerPushReset(commandPointer = CommandStackEnd):
+        *STM r2 "\n"
+        JMP startExecutingCommand
+    endif commandPointerPushReset()
+
+    return pushCommandStack()
+
+function popCommandStack():
+    commandPointer = (commandPointer - 1)
+
+    r2 = (commandPointer)
+    LDM r1 r2
+    *STM r2 $0000
+    if commandPointerPopReset(commandPointer = CommandStackStart - 1):
+        commandPointer = (CommandStackStart)
+    endif commandPointerPopReset()
+
+    return popCommandStack(r1)
+
+commandREAD:
+    call keyboardGetString(4)
+
+    call print(KeyboardInputStart)
+
+    call keyboardClearString(4)
+
+    RSR
+
+commandEDIT:
+    call print(CommandWordEDIT)
+
+    RSR
+
+commandJUMP:
+    call print(CommandWordJUMP)
+
+    RSR
+
+CommandWords: ; All of the numbers are in hex
+.word CommandWordREAD
+.word CommandWordEDIT
+.word CommandWordJUMP
+
+CommandWordREAD:
+.zstring "READ" ; READ command: Outputs all the data between two addresses. e.g. READ and then in the input typing 8000 and then in the second input typing 8100 would print out every data point in addresses 8000-8100 (Technically 80FF)
+CommandWordEDIT:
+.zstring "EDIT" ; EDIT command: Allows you to change the data at an address. e.g. EDIT and then in the input typing 1000 and then in the second input typing 1234 would store 1234 at the address 1000
+CommandWordJUMP:
+.zstring "JUMP" ; JUMP command: Jumps to the address and runs that program. e.g. JUMP and then in the input typing 9000 would jump to the address 9000 and run that program, once it is finished it will return to the BIOS
+
+CommandAddresses:
+.word commandREAD
+.word commandEDIT
+.word commandJUMP
+.word 0

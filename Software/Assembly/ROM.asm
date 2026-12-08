@@ -1,6 +1,30 @@
+KeyboardPointer     = $0000
+ShiftFlag           = $0001
+StackStart          = $0100
+StackEnd            = $0200
+PrintStackPointer   = $02FF
+PrintStackStart     = $0300
+PrintStackEnd       = $0400
+VariablesStart      = $0500
+VariablesEnd        = $0600
+CommandStackStart   = $0700
+CommandStackEnd     = $0800
+KeyboardInputStart  = $0800
+KeyboardInputEnd    = $0900
+ArraysStart         = $1000
+ArraysEnd           = $2000
+TermOut             = $6002
+TermClock           = $6003
+MemoryIn            = $6012
+MemoryOut           = $6013
+MemoryAddress       = $6014
+MemoryClock         = $6015
+KeyboardStart       = $7000
+KeyboardEnd         = $7100
 .org $8000
 start:
     JSR keyboardStartup
+    JSR commandStartup
     LDR acc BIOSStartup
     PUSH acc
     LDR acc "\n"
@@ -23,6 +47,22 @@ getChar:
     LDM acc $0500
     PUSH acc
     JSR outChar
+commandEnd:
+    LDM acc $0500
+    SUB "\n"
+    JEQ acc commandEndtrue
+    JMP commandEndend
+commandEndtrue:
+startExecutingCommand:
+    JSR commandExecute
+    LDR acc "\n"
+    PUSH acc
+    JSR outChar
+        JMP lineStart
+commandEndend:
+    LDM acc $0500
+    PUSH acc
+    JSR pushCommandStack
     JMP getChar
 loop:
     JMP loop
@@ -75,22 +115,124 @@ printWithEnd:
     POP r0
     PUSH r0
     RSR
+length:
+    POP r0
+    POP r2
+    PUSH r0
+    LDM r1 r2
+    LDR r3 r2
+lengthLoop:
+    LDR acc r1
+    SUB 0
+    JNE acc lengthLooptrue
+    JMP lengthLoopend
+lengthLooptrue:
+    LDR acc r3
+    ADD 1
+    LDR r3 acc
+        LDM r1 r3
+    JMP lengthLoop
+lengthLoopend:
+    POP r0
+    LDR acc r3
+    SUB r2
+    PUSH acc
+    PUSH r0
+    RSR
+compareStrings:
+    POP r0
+    POP r2
+    POP r1
+    PUSH r0
+    LDR acc r1
+    STM acc $0501
+    LDR acc r2
+    STM acc $0502
+    LDM acc $0501
+    PUSH acc
+    JSR length
+    LDM acc $0502
+    PUSH acc
+    JSR length
+    POP r1
+    POP r2
+compareStringLength:
+    LDR acc r1
+    SUB r2
+    JNE acc compareStringLengthtrue
+    JMP compareStringLengthend
+compareStringLengthtrue:
+    POP r0
+    LDR acc $0000
+    PUSH acc
+    PUSH r0
+    RSR
+compareStringLengthend:
+    LDR acc r2
+    PUSH acc
+compareStringLoop:
+    POP acc
+    JEQ acc compareStringLoopend
+    SUB 1
+    PUSH acc
+        POP r1 
+        PUSH r1 
+    LDR acc r1
+    LDR r1 acc
+    LDR acc r1
+    PUSH r0
+    LDM r0 $0501
+    ADD r0
+    POP r0
+    LDR r2 acc
+    LDR acc r1
+    PUSH r0
+    LDM r0 $0502
+    ADD r0
+    POP r0
+    LDR r1 acc
+        LDM r2 r2
+        LDM r1 r1
+compareStringCharacter:
+    LDR acc r1
+    SUB r2
+    JNE acc compareStringCharactertrue
+    JMP compareStringCharacterend
+compareStringCharactertrue:
+            POP r1 
+    POP r0
+    LDR acc $0000
+    PUSH acc
+    PUSH r0
+    RSR
+compareStringCharacterend:
+    JMP compareStringLoop
+compareStringLoopend:
+    POP r0
+    LDR acc $FFFF
+    PUSH acc
+    PUSH r0
+    RSR
+KeyboardInputStart  = $0800
+KeyboardInputEnd    = $0900
 KeyboardStart       = $7000
 KeyboardEnd         = $7100
 keyboardStartup:
     POP r0
     PUSH r0
+    LDR acc KeyboardInputStart
+    STM acc $0503
     LDR acc KeyboardStart
-    STM acc $0501
+    STM acc $0504
     LDR acc $0000
-    STM acc $0502
+    STM acc $0505
     POP r0
     PUSH r0
     RSR
 keyboardInput:
     POP r0
     PUSH r0
-    LDM acc $0501
+    LDM acc $0504
     LDR r0 acc
     LDM r1 r0 
 keyboardCheckZero:
@@ -111,7 +253,7 @@ keyboardCheckZeroend:
     LDR r1 acc
     LDM r2 r1 
 keyboardCheckShift:
-    LDM acc $0502
+    LDM acc $0505
     SUB 0
     JNE acc keyboardCheckShifttrue
     JMP keyboardCheckShiftend
@@ -120,7 +262,6 @@ keyboardCheckShifttrue:
     RTS 8
     LDR r2 acc
 keyboardCheckShiftend:
-.word $FF02
     LDR acc r2
     AND $FF
     LDR r2 acc
@@ -133,21 +274,21 @@ keyboardCheckShiftPressed:
     JEQ acc keyboardCheckShiftPressedtrue
     JMP keyboardCheckShiftPressedend
 keyboardCheckShiftPressedtrue:
-    LDM acc $0502
+    LDM acc $0505
     NOT
-    STM acc $0502
+    STM acc $0505
 keyboardCheckShiftPressedend:
-    LDM acc $0501
+    LDM acc $0504
     ADD 1
-    STM acc $0501
+    STM acc $0504
 resetKeyboardPointer:
-    LDM acc $0501
+    LDM acc $0504
     SUB KeyboardEnd
     JEQ acc resetKeyboardPointertrue
     JMP resetKeyboardPointerend
 resetKeyboardPointertrue:
     LDR acc KeyboardStart
-    STM acc $0501
+    STM acc $0504
 resetKeyboardPointerend:
     POP r0
     LDR acc r2
@@ -172,6 +313,134 @@ keyboardSpecialCharChecktrue:
 keyboardSpecialCharCheckend:
     POP r0
     LDR acc r2
+    PUSH acc
+    PUSH r0
+    RSR
+keyboardGetChar:
+    POP r0
+    PUSH r0
+    LDR r0 0
+keyboardGetCharLoop:
+    LDR acc r0
+    SUB 0
+    JEQ acc keyboardGetCharLooptrue
+    JMP keyboardGetCharLoopend
+keyboardGetCharLooptrue:
+    JSR keyboardInput
+        POP r0
+    LDR acc r0
+    PUSH acc
+    JSR keyboardSpecialCharFix
+        POP r0
+    JMP keyboardGetCharLoop
+keyboardGetCharLoopend:
+    PUSH r0
+    LDR acc r0
+    PUSH acc
+    JSR outChar
+    POP r1
+    POP r0
+    LDR acc r1
+    PUSH acc
+    PUSH r0
+    RSR
+keyboardGetString:
+    POP r0
+    POP r1
+    PUSH r0
+    LDR acc r1
+    PUSH acc
+keyboardGetStringLoop:
+    POP acc
+    JEQ acc keyboardGetStringLoopend
+    SUB 1
+    PUSH acc
+    JSR keyboardGetChar
+        POP r0
+keyboardGetStringBackspace:
+    LDR acc r0
+    SUB "\b"
+    JEQ acc keyboardGetStringBackspacetrue
+    JMP keyboardGetStringBackspaceend
+keyboardGetStringBackspacetrue:
+            POP acc
+            ADD 1
+            PUSH acc
+keyboardGetStringBackspaceend:
+    LDR acc r0
+    PUSH acc
+    JSR pushKeyboardInputStack
+    JMP keyboardGetStringLoop
+keyboardGetStringLoopend:
+    POP r0
+    PUSH r0
+    RSR
+keyboardClearString:
+    POP r0
+    POP r1
+    PUSH r0
+    LDR acc r1
+    PUSH acc
+keyboardClearStringLoop:
+    POP acc
+    JEQ acc keyboardClearStringLoopend
+    SUB 1
+    PUSH acc
+    LDR acc r0
+    PUSH acc
+    JSR popKeyboardInputStack
+    JMP keyboardClearStringLoop
+keyboardClearStringLoopend:
+    POP r0
+    PUSH r0
+    RSR
+pushKeyboardInputStack:
+    POP r0
+    POP r1
+    PUSH r0
+    LDM acc $0503
+    LDR r2 acc
+keyboardInputCheckBackspace:
+    LDR acc r1
+    SUB "\b"
+    JEQ acc keyboardInputCheckBackspacetrue
+    JMP keyboardInputCheckBackspaceend
+keyboardInputCheckBackspacetrue:
+    JSR popKeyboardInputStack
+        POP r1
+    POP r0
+    PUSH r0
+    RSR
+keyboardInputCheckBackspaceend:
+    STM r1 r2
+    LDM acc $0503
+    ADD 1
+    STM acc $0503
+    POP r0
+    PUSH r0
+    RSR
+popKeyboardInputStack:
+    POP r0
+    PUSH r0
+    LDM acc $0503
+    SUB 1
+    STM acc $0503
+    LDM acc $0503
+    LDR r2 acc
+    LDM r1 r2
+    *STM r2 $0000
+keyboardInputPointerPopReset:
+    LDM acc $0503
+    SUB KeyboardInputStart
+    ADD 1
+    JEQ acc keyboardInputPointerPopResettrue
+    JMP keyboardInputPointerPopResetend
+keyboardInputPointerPopResettrue:
+    LDR acc KeyboardInputStart
+    STM acc $0503
+keyboardInputPointerPopResetend:
+    POP r0
+    LDR acc r1
     PUSH acc
     PUSH r0
     RSR
@@ -266,6 +535,180 @@ KeyboardMap:
 .word $2A2A 
 .word $2B2B 
 .word $2E2E 
+CommandStackStart   = $0700
+CommandStackEnd     = $0800
+commandStartup:
+    POP r0
+    PUSH r0
+    LDR acc CommandStackStart
+    STM acc $0506
+    POP r0
+    PUSH r0
+    RSR
+commandExecute:
+    POP r0
+    PUSH r0
+    LDR r0 1
+    LDR r1 CommandAddresses
+commandCountNumber:
+    LDR acc r0
+    SUB 0
+    JNE acc commandCountNumbertrue
+    JMP commandCountNumberend
+commandCountNumbertrue:
+        LDM r0 r1
+    LDR acc r1
+    ADD 1
+    LDR r1 acc
+    JMP commandCountNumber
+commandCountNumberend:
+    LDR acc r1
+    SUB 1
+    SUB CommandAddresses
+    LDR r1 acc
+    LDR acc r1
+    PUSH acc
+commandExecuteLoop:
+    POP acc
+    JEQ acc commandExecuteLoopend
+    SUB 1
+    PUSH acc
+        POP r0
+        PUSH r0
+    LDR acc CommandWords
+    ADD r0
+    LDR r0 acc
+        LDM r0 r0
+    LDR acc r0
+    PUSH acc
+    LDR acc CommandStackStart
+    PUSH acc
+    JSR compareStrings
+        POP r0
+checkCommandCompare:
+    LDR acc r0
+    SUB 0
+    JNE acc checkCommandComparetrue
+    JMP checkCommandCompareend
+checkCommandComparetrue:
+            POP r0 
+    LDR acc CommandAddresses
+    ADD r0
+    LDR r0 acc
+            LDM r0 r0
+            JSR r0
+            JMP commandExecuteLoopend
+checkCommandCompareend:
+    JMP commandExecuteLoop
+commandExecuteLoopend:
+commandEcho:
+    LDM acc $0506
+    SUB CommandStackStart
+    JNE acc commandEchotrue
+    JMP commandEchoend
+commandEchotrue:
+    JSR popCommandStack
+        POP r1
+    JMP commandEcho
+commandEchoend:
+    POP r0
+    PUSH r0
+    RSR
+pushCommandStack:
+    POP r0
+    POP r1
+    PUSH r0
+    LDM acc $0506
+    LDR r2 acc
+commandCheckBackspace:
+    LDR acc r1
+    SUB "\b"
+    JEQ acc commandCheckBackspacetrue
+    JMP commandCheckBackspaceend
+commandCheckBackspacetrue:
+    JSR popCommandStack
+        POP r1
+    POP r0
+    PUSH r0
+    RSR
+commandCheckBackspaceend:
+    STM r1 r2
+    LDM acc $0506
+    ADD 1
+    STM acc $0506
+commandPointerPushReset:
+    LDM acc $0506
+    SUB CommandStackEnd
+    JEQ acc commandPointerPushResettrue
+    JMP commandPointerPushResetend
+commandPointerPushResettrue:
+        *STM r2 "\n"
+        JMP startExecutingCommand
+commandPointerPushResetend:
+    POP r0
+    PUSH r0
+    RSR
+popCommandStack:
+    POP r0
+    PUSH r0
+    LDM acc $0506
+    SUB 1
+    STM acc $0506
+    LDM acc $0506
+    LDR r2 acc
+    LDM r1 r2
+    *STM r2 $0000
+commandPointerPopReset:
+    LDM acc $0506
+    SUB CommandStackStart
+    ADD 1
+    JEQ acc commandPointerPopResettrue
+    JMP commandPointerPopResetend
+commandPointerPopResettrue:
+    LDR acc CommandStackStart
+    STM acc $0506
+commandPointerPopResetend:
+    POP r0
+    LDR acc r1
+    PUSH acc
+    PUSH r0
+    RSR
+commandREAD:
+    LDR acc 4
+    PUSH acc
+    JSR keyboardGetString
+    LDR acc KeyboardInputStart
+    PUSH acc
+    JSR print
+    LDR acc 4
+    PUSH acc
+    JSR keyboardClearString
+    RSR
+commandEDIT:
+    LDR acc CommandWordEDIT
+    PUSH acc
+    JSR print
+    RSR
+commandJUMP:
+    LDR acc CommandWordJUMP
+    PUSH acc
+    JSR print
+    RSR
+CommandWords: 
+.word CommandWordREAD
+.word CommandWordEDIT
+.word CommandWordJUMP
+CommandWordREAD:
+.zstring "READ" 
+CommandWordEDIT:
+.zstring "EDIT" 
+CommandWordJUMP:
+.zstring "JUMP" 
+CommandAddresses:
+.word commandREAD
+.word commandEDIT
+.word commandJUMP
+.word 0
 BIOSStartup:
 .zstring "Bear-BIOS"
 LineCall:

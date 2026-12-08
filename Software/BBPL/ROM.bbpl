@@ -1,3 +1,36 @@
+KeyboardPointer     = $0000
+ShiftFlag           = $0001
+
+StackStart          = $0100
+StackEnd            = $0200
+
+PrintStackPointer   = $02FF
+PrintStackStart     = $0300
+PrintStackEnd       = $0400
+
+VariablesStart      = $0500
+VariablesEnd        = $0600
+
+CommandStackStart   = $0700
+CommandStackEnd     = $0800
+
+KeyboardInputStart  = $0800
+KeyboardInputEnd    = $0900
+
+ArraysStart         = $1000
+ArraysEnd           = $2000
+
+TermOut             = $6002
+TermClock           = $6003
+
+MemoryIn            = $6012
+MemoryOut           = $6013
+MemoryAddress       = $6014
+MemoryClock         = $6015
+
+KeyboardStart       = $7000
+KeyboardEnd         = $7100
+
 .org $8000
 
 ; Code conventions:
@@ -8,7 +41,7 @@
 start:
     ; Startup calls:
     call keyboardStartup()
-
+    call commandStartup()
     
 
     call printWithEnd(BIOSStartup, "\n")
@@ -30,13 +63,13 @@ getChar:
     call outChar(inputChar) ; echo char
 
     if commandEnd(inputChar = "\n"):
-        ;call executeCommand()
+startExecutingCommand:
+        call commandExecute()
         call outChar("\n")
         JMP lineStart
     endif commandEnd()
 
-    r2 = (inputChar)
-    PUSH r2
+    call pushCommandStack(inputChar)
 
     JMP getChar
 
@@ -48,6 +81,8 @@ loop:
 .include terminal.bbpl
 ; Call keyboard module
 .include keyboard.bbpl
+; Call command module
+.include command.bbpl
 
 BIOSStartup:
 .zstring "Bear-BIOS"

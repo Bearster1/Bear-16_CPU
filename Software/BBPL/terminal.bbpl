@@ -1,6 +1,7 @@
 TermOut             = $6002
 TermClock           = $6003
 
+; This also just deals with all strings
 function outChar(r1):
     STM r1 TermOut
 
@@ -25,3 +26,45 @@ function printWithEnd(r2, r4):
     call outChar(r4)
 
     return printWithEnd()
+
+function length(r2):
+    LDM r1 r2
+    LDR r3 r2
+    while lengthLoop(r1 != 0):
+        r3 = (r3 + 1)
+        
+        LDM r1 r3
+    endwhile lengthLoop()
+
+    return length(r3 - r2)
+
+function compareStrings(r1, r2):
+    var Temp1(r1)
+    var Temp2(r2)
+
+    call length(Temp1)
+    call length(Temp2)
+    POP r1
+    POP r2
+    if compareStringLength(r1 != r2):
+        ; returning false
+        return compareStrings($0000)
+    endif compareStringLength()
+
+    for compareStringLoop(r2):
+        POP r1 ; This is the current index of the string
+        PUSH r1 ; Push back for security but keep a copy in r1
+        r1 = (r1)
+        r2 = (r1 + Temp1)
+        r1 = (r1 + Temp2)
+
+        LDM r2 r2
+        LDM r1 r1
+
+        if compareStringCharacter(r1 != r2):
+            POP r1 ; get rid of the index pointer
+            return compareStrings($0000)
+        endif compareStringCharacter()
+    endfor compareStringLoop()
+
+    return compareStrings($FFFF)

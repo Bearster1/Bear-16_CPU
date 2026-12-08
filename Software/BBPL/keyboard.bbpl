@@ -1,7 +1,11 @@
+KeyboardInputStart  = $0800
+KeyboardInputEnd    = $0900
+
 KeyboardStart       = $7000
 KeyboardEnd         = $7100
 
 function keyboardStartup():
+    var keyboardInputPointer(KeyboardInputStart)
     var keyboardPointer(KeyboardStart)
     var shiftFlag($0000)
 
@@ -21,7 +25,6 @@ function keyboardInput():
     if keyboardCheckShift(shiftFlag != 0):
         r2 = (r2 >> 8)
     endif keyboardCheckShift()
-.word $FF02
     r2 = (r2 & $FF)
 
     if keyboardCheckShiftPressed(r2 = $DB or r2 = $DF):
@@ -41,6 +44,70 @@ function keyboardSpecialCharFix(r2):
     endif keyboardSpecialCharCheck()
 
     return keyboardSpecialCharFix(r2)
+
+function keyboardGetChar():
+    LDR r0 0
+    while keyboardGetCharLoop(r0 = 0):
+        call keyboardInput()
+        POP r0
+        call keyboardSpecialCharFix(r0)
+        POP r0
+    endwhile keyboardGetCharLoop()
+
+    PUSH r0
+    call outChar(r0)
+    POP r1
+
+    return keyboardGetChar(r1)
+
+function keyboardGetString(r1):
+    for keyboardGetStringLoop(r1):
+        call keyboardGetChar()
+        POP r0
+
+        if keyboardGetStringBackspace(r0 = "\b"):
+            POP acc
+            ADD 1
+            PUSH acc
+        endif keyboardGetStringBackspace()
+
+        call pushKeyboardInputStack(r0)
+    endfor keyboardGetStringLoop()
+    
+    return keyboardGetString()
+
+function keyboardClearString(r1):
+    for keyboardClearStringLoop(r1):
+        call popKeyboardInputStack(r0)
+    endfor keyboardClearStringLoop()
+
+    return keyboardClearString()
+
+function pushKeyboardInputStack(r1):
+    r2 = (keyboardInputPointer)
+    if keyboardInputCheckBackspace(r1 = "\b"):
+        call popKeyboardInputStack()
+        POP r1
+        return pushKeyboardInputStack()
+    endif keyboardInputCheckBackspace()
+
+    STM r1 r2
+
+    keyboardInputPointer = (keyboardInputPointer + 1)
+
+    return pushKeyboardInputStack()
+
+function popKeyboardInputStack():
+    keyboardInputPointer = (keyboardInputPointer - 1)
+
+    r2 = (keyboardInputPointer)
+    LDM r1 r2
+    *STM r2 $0000
+    if keyboardInputPointerPopReset(keyboardInputPointer = KeyboardInputStart - 1):
+        keyboardInputPointer = (KeyboardInputStart)
+    endif keyboardInputPointerPopReset()
+
+    return popKeyboardInputStack(r1)
 
 KeyboardMap: ; This map will work where the first byte is the shifted character and the second byte is hte unshifted character. If the key doesn't have an ascii character it will just return $0000
 .word $1B1B ; ESC
