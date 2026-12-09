@@ -1,0 +1,96 @@
+MemoryIn            = $6012
+MemoryOut           = $6013
+MemoryAddress       = $6014
+MemoryClock         = $6015
+
+notepad:
+    call memoryRead($0000)
+    POP r0
+    if notepadFixPointer(r0 = 0):
+        call memoryStore($0000, 1)
+    endif notepadFixPointer()
+
+
+    LDR r1 1
+    LDR r2 1
+    while notepadPrintLoop(r1 != 0 and r2 != 0):
+        call memoryRead(r2)
+        POP r1
+        PUSH r1
+        call outChar(r1)
+        POP r1
+
+        r2 = (r2 + 1)
+    endwhile notepadPrintLoop()
+
+    call keyboardGetChar()
+    POP r1
+    while notepadLoop(r1 != 27):
+        call pushNotepad(r1)
+        call keyboardGetChar()
+        POP r1
+    endwhile notepadLoop()
+
+    RSR
+
+function memoryStore(r1, r2):
+    ; r1 has the address
+    ; r2 has the data
+    STM r1 MemoryAddress
+    STM r2 MemoryIn
+    LDR r2 $FFFF
+    STM r2 MemoryClock
+
+    return memoryStore()
+
+function memoryRead(r1):
+    ; r1 has the address
+    STM r1 MemoryAddress
+    LDM r1 MemoryOut
+
+    return memoryRead(r1)
+
+function pushNotepad(r1):
+    PUSH r1
+    call memoryRead($0000)
+    POP r2
+
+    if notepadCheckBackspace(r1 = "\b"):
+.word $FF03
+        call popNotepad()
+        POP r1
+        return pushNotepad()
+    endif notepadCheckBackspace()
+
+    call memoryRead($0000)
+    POP r2
+    POP r1
+.word $FF02
+.word $FF01
+    call memoryStore(r2, r1)
+
+    call memoryRead($0000)
+    POP r2
+    r2 = (r2 + 1)
+.word $FF02
+    call memoryStore($0000, r2)
+
+    return pushNotepad()
+
+function popNotepad():
+    call memoryRead($0000)
+    POP acc
+    SUB 1
+    LDR r1 acc
+    PUSH r1
+    call memoryStore($0000, r1)
+
+    POP r2
+    call memoryRead(r2)
+    call memoryStore(r2, $0000)
+    if notepadPointerPopReset(r2 = 0):
+        call memoryStore($0000, 1)
+    endif notepadPointerPopReset()
+
+    POP r1
+    return popNotepad(r1)

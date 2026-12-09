@@ -1,0 +1,55 @@
+tictactoe:
+    var playerTurn($0000)
+    arr grid(9)
+    for tictactoeLoopGridClear(9):
+        POP r0
+        PUSH r0
+
+        grid[r0] = (r0 + $30)
+    endfor tictactoeLoopGridClear()
+    
+    call outChar(grid[0])
+    call outChar(grid[1])
+    call outChar(grid[2])
+    call outChar("\n")
+    call outChar(grid[3])
+    call outChar(grid[4])
+    call outChar(grid[5])
+    call outChar("\n")
+    call outChar(grid[6])
+    call outChar(grid[7])
+    call outChar(grid[8])
+    call outChar("\n")
+
+    for tictactoeLoop(9):
+        call keyboardGetChar()
+        call outChar("\n")
+        POP acc
+        SUB $30
+        LDR r1 acc
+
+        if playerTurnX(playerTurn = 0):
+            grid[r1] = ("X")
+        endif playerTurnX()
+
+        if playerTurnO(playerTurn != 0):
+            grid[r1] = ("O")
+        endif playerTurnO()
+
+        playerTurn = (playerTurn ~ 0)
+        
+        call outChar(grid[0])
+        call outChar(grid[1])
+        call outChar(grid[2])
+        call outChar("\n")
+        call outChar(grid[3])
+        call outChar(grid[4])
+        call outChar(grid[5])
+        call outChar("\n")
+        call outChar(grid[6])
+        call outChar(grid[7])
+        call outChar(grid[8])
+        call outChar("\n")
+    endfor tictactoeLoop()
+
+    RSR

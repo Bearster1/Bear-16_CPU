@@ -1034,14 +1034,432 @@ castingPointerPopResetend:
     PUSH acc
     PUSH r0
     RSR
-BBPLBIOSTest:
-    LDR acc Message
-    PUSH acc
-    JSR print
-    RSR
-Message:
-.zstring "Hello, World!"
 BIOSStartup:
 .zstring "Bear-BIOS"
 LineCall:
 .zstring "> "
+tictactoe:
+    LDR acc $0000
+    STM acc $050c
+    LDR acc $0009
+    STM acc $1000
+    LDR acc $1001
+    STM acc $050d
+    LDR acc 9
+    PUSH acc
+tictactoeLoopGridClear:
+    POP acc
+    JEQ acc tictactoeLoopGridClearend
+    SUB 1
+    PUSH acc
+        POP r0
+        PUSH r0
+    LDR acc r0
+    ADD $30
+    PUSH r0
+    PUSH acc
+    LDM acc $050d
+    PUSH acc
+    LDR acc r0
+    POP r0
+    ADD r0
+    POP r0
+    STM r0 acc
+    POP r0
+    JMP tictactoeLoopGridClear
+tictactoeLoopGridClearend:
+    PUSH r0
+    LDR r0 0
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 1
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 2
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    LDR acc "\n"
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 3
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 4
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 5
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    LDR acc "\n"
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 6
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 7
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 8
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    LDR acc "\n"
+    PUSH acc
+    JSR outChar
+    LDR acc 9
+    PUSH acc
+tictactoeLoop:
+    POP acc
+    JEQ acc tictactoeLoopend
+    SUB 1
+    PUSH acc
+    JSR keyboardGetChar
+    LDR acc "\n"
+    PUSH acc
+    JSR outChar
+        POP acc
+        SUB $30
+        LDR r1 acc
+playerTurnX:
+    LDM acc $050c
+    SUB 0
+    JEQ acc playerTurnXtrue
+    JMP playerTurnXend
+playerTurnXtrue:
+    LDR acc "X"
+    PUSH r0
+    PUSH acc
+    LDM acc $050d
+    PUSH acc
+    LDR acc r1
+    POP r0
+    ADD r0
+    POP r0
+    STM r0 acc
+    POP r0
+playerTurnXend:
+playerTurnO:
+    LDM acc $050c
+    SUB 0
+    JNE acc playerTurnOtrue
+    JMP playerTurnOend
+playerTurnOtrue:
+    LDR acc "O"
+    PUSH r0
+    PUSH acc
+    LDM acc $050d
+    PUSH acc
+    LDR acc r1
+    POP r0
+    ADD r0
+    POP r0
+    STM r0 acc
+    POP r0
+playerTurnOend:
+    LDM acc $050c
+    NOT
+    STM acc $050c
+    PUSH r0
+    LDR r0 0
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 1
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 2
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    LDR acc "\n"
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 3
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 4
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 5
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    LDR acc "\n"
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 6
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 7
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    PUSH r0
+    LDR r0 8
+    LDM acc $050d
+    ADD r0
+    LDM acc acc
+    POP r0
+    PUSH acc
+    JSR outChar
+    LDR acc "\n"
+    PUSH acc
+    JSR outChar
+    JMP tictactoeLoop
+tictactoeLoopend:
+    RSR
+MemoryIn            = $6012
+MemoryOut           = $6013
+MemoryAddress       = $6014
+MemoryClock         = $6015
+notepad:
+    LDR acc $0000
+    PUSH acc
+    JSR memoryRead
+    POP r0
+notepadFixPointer:
+    LDR acc r0
+    SUB 0
+    JEQ acc notepadFixPointertrue
+    JMP notepadFixPointerend
+notepadFixPointertrue:
+    LDR acc $0000
+    PUSH acc
+    LDR acc 1
+    PUSH acc
+    JSR memoryStore
+notepadFixPointerend:
+    LDR r1 1
+    LDR r2 1
+notepadPrintLoop:
+    LDR acc r1
+    SUB 0
+    JEQ acc notepadPrintLoopend
+    LDR acc r2
+    SUB 0
+    JEQ acc notepadPrintLoopend
+    JMP notepadPrintLooptrue
+notepadPrintLooptrue:
+    LDR acc r2
+    PUSH acc
+    JSR memoryRead
+        POP r1
+        PUSH r1
+    LDR acc r1
+    PUSH acc
+    JSR outChar
+        POP r1
+    LDR acc r2
+    ADD 1
+    LDR r2 acc
+    JMP notepadPrintLoop
+notepadPrintLoopend:
+    JSR keyboardGetChar
+    POP r1
+notepadLoop:
+    LDR acc r1
+    SUB 27
+    JNE acc notepadLooptrue
+    JMP notepadLoopend
+notepadLooptrue:
+    LDR acc r1
+    PUSH acc
+    JSR pushNotepad
+    JSR keyboardGetChar
+        POP r1
+    JMP notepadLoop
+notepadLoopend:
+    RSR
+memoryStore:
+    POP r0
+    POP r2
+    POP r1
+    PUSH r0
+    STM r1 MemoryAddress
+    STM r2 MemoryIn
+    LDR r2 $FFFF
+    STM r2 MemoryClock
+    POP r0
+    PUSH r0
+    RSR
+memoryRead:
+    POP r0
+    POP r1
+    PUSH r0
+    STM r1 MemoryAddress
+    LDM r1 MemoryOut
+    POP r0
+    LDR acc r1
+    PUSH acc
+    PUSH r0
+    RSR
+pushNotepad:
+    POP r0
+    POP r1
+    PUSH r0
+    PUSH r1
+    LDR acc $0000
+    PUSH acc
+    JSR memoryRead
+    POP r2
+notepadCheckBackspace:
+    LDR acc r1
+    SUB "\b"
+    JEQ acc notepadCheckBackspacetrue
+    JMP notepadCheckBackspaceend
+notepadCheckBackspacetrue:
+.word $FF03
+    JSR popNotepad
+        POP r1
+    POP r0
+    PUSH r0
+    RSR
+notepadCheckBackspaceend:
+    LDR acc $0000
+    PUSH acc
+    JSR memoryRead
+    POP r2
+    POP r1
+.word $FF02
+.word $FF01
+    LDR acc r2
+    PUSH acc
+    LDR acc r1
+    PUSH acc
+    JSR memoryStore
+    LDR acc $0000
+    PUSH acc
+    JSR memoryRead
+    POP r2
+    LDR acc r2
+    ADD 1
+    LDR r2 acc
+.word $FF02
+    LDR acc $0000
+    PUSH acc
+    LDR acc r2
+    PUSH acc
+    JSR memoryStore
+    POP r0
+    PUSH r0
+    RSR
+popNotepad:
+    POP r0
+    PUSH r0
+    LDR acc $0000
+    PUSH acc
+    JSR memoryRead
+    POP acc
+    SUB 1
+    LDR r1 acc
+    PUSH r1
+    LDR acc $0000
+    PUSH acc
+    LDR acc r1
+    PUSH acc
+    JSR memoryStore
+    POP r2
+    LDR acc r2
+    PUSH acc
+    JSR memoryRead
+    LDR acc r2
+    PUSH acc
+    LDR acc $0000
+    PUSH acc
+    JSR memoryStore
+notepadPointerPopReset:
+    LDR acc r2
+    SUB 0
+    JEQ acc notepadPointerPopResettrue
+    JMP notepadPointerPopResetend
+notepadPointerPopResettrue:
+    LDR acc $0000
+    PUSH acc
+    LDR acc 1
+    PUSH acc
+    JSR memoryStore
+notepadPointerPopResetend:
+    POP r1
+    POP r0
+    LDR acc r1
+    PUSH acc
+    PUSH r0
+    RSR

@@ -90,10 +90,13 @@ loop:
 ; Call casting module
 .include casting.bbpl
 
-; Test module
-.include test.bbpl
-
 BIOSStartup:
 .zstring "Bear-BIOS"
 LineCall:
 .zstring "> "
+
+; These includes are for extra programs you can add.
+; Call tic tac toe
+.include tictactoe.bbpl
+; Call notepad
+.include notepad.bbpl
