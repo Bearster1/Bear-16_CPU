@@ -1,6 +1,7 @@
-BBPLTreeTestMain:
-    arr name($10)
-    name[0] = ("D")
-    r0 = (name[0] - 3 )
+BBPLBIOSTest:
+    call print(Message)
 
-    call outChar(name[0] - 2)
+    RSR
+
+Message:
+.zstring "Hello, World!"

@@ -39,6 +39,8 @@ import shlex
 
 # To do ESC in characters and zstrings you do \e
 
+labelInjection = "BBPLBIOSTest" # This is just used to print the address of a label when needed.
+
 def word(number: str, labels: dict, consts: dict) -> int:
     if number in labels:
         return labels[number]
@@ -266,6 +268,9 @@ def cleanse(instructions: list[str]) -> list[int]:
             # Label
             name = instruction.strip()[:-1].strip()
             labels[name] = lineNum
+            if name == labelInjection:
+                print(f"{name}: ${hex(lineNum).replace('0x','').zfill(4)}")
+            
             continue
 
         lineNumInstructions.append(instruction)

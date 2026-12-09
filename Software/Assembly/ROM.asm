@@ -367,7 +367,7 @@ keyboardGetStringBackspace:
     JMP keyboardGetStringBackspaceend
 keyboardGetStringBackspacetrue:
             POP acc
-            ADD 1
+            ADD 2
             PUSH acc
 keyboardGetStringBackspaceend:
     LDR acc r0
@@ -751,14 +751,46 @@ commandREADLoop:
 commandREADLoopend:
     RSR
 commandEDIT:
-    LDR acc CommandWordEDIT
+    LDR acc 4
     PUSH acc
-    JSR print
+    JSR keyboardGetString
+    LDR acc KeyboardInputStart
+    PUSH acc
+    JSR stringToInt
+    LDR acc 4
+    PUSH acc
+    JSR keyboardClearString
+    LDR acc " "
+    PUSH acc
+    JSR outChar
+    LDR acc 4
+    PUSH acc
+    JSR keyboardGetString
+    LDR acc KeyboardInputStart
+    PUSH acc
+    JSR stringToInt
+    LDR acc 4
+    PUSH acc
+    JSR keyboardClearString
+    POP r0
+    POP r1
+    STM r0 r1
     RSR
 commandJUMP:
-    LDR acc CommandWordJUMP
+    LDR acc 4
     PUSH acc
-    JSR print
+    JSR keyboardGetString
+    LDR acc KeyboardInputStart
+    PUSH acc
+    JSR stringToInt
+    LDR acc 4
+    PUSH acc
+    JSR keyboardClearString
+    LDR acc "\n"
+    PUSH acc
+    JSR outChar
+    POP r0
+    JSR r0
     RSR
 CommandWords: 
 .word CommandWordREAD
@@ -1002,6 +1034,13 @@ castingPointerPopResetend:
     PUSH acc
     PUSH r0
     RSR
+BBPLBIOSTest:
+    LDR acc Message
+    PUSH acc
+    JSR print
+    RSR
+Message:
+.zstring "Hello, World!"
 BIOSStartup:
 .zstring "Bear-BIOS"
 LineCall:

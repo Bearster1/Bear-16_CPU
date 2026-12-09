@@ -76,19 +76,15 @@ function popCommandStack():
 
 commandREAD:
     call keyboardGetString(4)
-
     call stringToInt(KeyboardInputStart)
     ; top of the stack has the first address
-
     call keyboardClearString(4)
 
     call outChar(":")
 
     call keyboardGetString(4)
-
     call stringToInt(KeyboardInputStart)
     ; top of the stack has the second address
-
     call keyboardClearString(4)
 
     call outChar("\n")
@@ -119,12 +115,34 @@ commandREAD:
     RSR
 
 commandEDIT:
-    call print(CommandWordEDIT)
+    call keyboardGetString(4)
+    call stringToInt(KeyboardInputStart)
+    ; top of the stack has the address
+    call keyboardClearString(4)
 
+    call outChar(" ")
+
+    call keyboardGetString(4)
+    call stringToInt(KeyboardInputStart)
+    ; top of the stack has the data
+    call keyboardClearString(4)
+
+    POP r0
+    POP r1
+
+    STM r0 r1
     RSR
 
 commandJUMP:
-    call print(CommandWordJUMP)
+    call keyboardGetString(4)
+    call stringToInt(KeyboardInputStart)
+    ; top of the stack has the address
+    call keyboardClearString(4)
+
+    call outChar("\n")
+
+    POP r0
+    JSR r0
 
     RSR
 

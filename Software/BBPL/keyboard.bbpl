@@ -67,7 +67,7 @@ function keyboardGetString(r1):
 
         if keyboardGetStringBackspace(r0 = "\b"):
             POP acc
-            ADD 1
+            ADD 2
             PUSH acc
         endif keyboardGetStringBackspace()
 

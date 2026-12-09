@@ -90,6 +90,9 @@ loop:
 ; Call casting module
 .include casting.bbpl
 
+; Test module
+.include test.bbpl
+
 BIOSStartup:
 .zstring "Bear-BIOS"
 LineCall:
