@@ -17,6 +17,9 @@ CommandStackEnd     = $0800
 KeyboardInputStart  = $0800
 KeyboardInputEnd    = $0900
 
+CastingStackStart   = $0900
+CastingStackEnd     = $0A00
+
 ArraysStart         = $1000
 ArraysEnd           = $2000
 
@@ -42,6 +45,7 @@ start:
     ; Startup calls:
     call keyboardStartup()
     call commandStartup()
+    call castingStartup()
     
 
     call printWithEnd(BIOSStartup, "\n")
@@ -83,6 +87,8 @@ loop:
 .include keyboard.bbpl
 ; Call command module
 .include command.bbpl
+; Call casting module
+.include casting.bbpl
 
 BIOSStartup:
 .zstring "Bear-BIOS"

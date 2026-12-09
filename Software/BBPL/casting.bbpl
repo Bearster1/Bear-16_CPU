@@ -1,0 +1,108 @@
+CastingStackStart   = $0900
+CastingStackEnd     = $0A00
+
+function castingStartup():
+    var castingPointer(CastingStackStart)
+
+    return castingStartup()
+
+function stringToInt(r1):
+    ; This function will presume the string is 4 characters long
+    var Temp1($0000)
+    Temp1 = ($0000)
+    for stringToIntLoop(4):
+        LDM r0 r1
+        if stringToIntCheckDigit(r0 >= $30 and r0 <= $39):
+            ; This is a digit
+            r0 = (r0 - $30)
+            Temp1 = (Temp1 << 4 + r0)
+        endif stringToIntCheckDigit()
+
+        if stringToIntCheckHexit(r0 >= $41 and r0 <= $46):
+            ; This is a hexit
+            r0 = (r0 - $37)
+            Temp1 = (Temp1 << 4 + r0)
+        endif stringToIntCheckHexit()
+
+        r1 = (r1 + 1)
+    endfor stringToIntLoop()
+
+    return stringToInt(Temp1)
+
+function intToString(r1):
+    ; This function will presume the int is 4 digits long
+    var Temp1($0000)
+    Temp1 = (r1)
+    for intToStringLoop(4):
+        r1 = (Temp1 & $F)
+        if intToStringCheckDigit(r1 >= 0 and r1 <= 9):
+            ; This is a digit
+            r1 = (r1 + $30)
+        
+            call pushCastingStack(r1)
+        endif intToStringCheckDigit()
+
+        if intToStringCheckHexit(r1 >= $A and r1 <= $F):
+            ; This is a hexit
+            r1 = (r1 + $37)
+
+            call pushCastingStack(r1)
+        endif intToStringCheckHexit()
+
+        Temp1 = (Temp1 >> 4)
+        r0 = (Temp1)
+    endfor intToStringLoop()
+
+    call popCastingStack()
+    call popCastingStack()
+    call popCastingStack()
+    call popCastingStack()
+    POP r3
+    POP r4
+    POP r5
+    POP r6
+
+    call pushCastingStack(r6)
+    call pushCastingStack(r5)
+    call pushCastingStack(r4)
+    call pushCastingStack(r3)
+    
+    return intToString()
+
+function clearCastingStack(r1):
+    for clearCastingStackLoop(r1):
+        call popCastingStack()
+        POP r0
+    endfor clearCastingStackLoop()
+
+    return clearCastingStack()
+
+function pushCastingStack(r1):
+    r2 = (castingPointer)
+    if castingCheckBackspace(r1 = "\b"):
+        call popCastingStack()
+        POP r1
+        return pushCastingStack()
+    endif castingCheckBackspace()
+
+    STM r1 r2
+
+    castingPointer = (castingPointer + 1)
+
+    if castingPointerPushReset(castingPointer = CastingStackEnd):
+        castingPointer = (CastingStackStart)
+    endif castingPointerPushReset()
+
+    return pushCastingStack()
+
+function popCastingStack():
+    castingPointer = (castingPointer - 1)
+
+    r2 = (castingPointer)
+    LDM r1 r2
+    *STM r2 $0000
+    if castingPointerPopReset(castingPointer = CastingStackStart - 1):
+        castingPointer = (CastingStackStart)
+    endif castingPointerPopReset()
+
+    return popCastingStack(r1)

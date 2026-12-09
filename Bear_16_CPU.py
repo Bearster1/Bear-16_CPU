@@ -324,7 +324,7 @@ class CPU:
                 self.PC.store(self.data_bus.read())
             case 32: # RSR ; Pops return address from stack then jumps back to return address
                 self.PC.store(self.stackPointer.pop())
-            case 0xFF: print(self.memory.data[0x700:0x800], f"\n{self.data_bus.name}: {hex(self.data_bus.read())}")
+            case 0xFF: print(self.memory.data[0x900:0xA00], f"\n{self.data_bus.name}: {hex(self.data_bus.read())}")
 
     def loadROM(self) -> None:
         with open(os.path.join(os.path.dirname(__file__), "Software/Binary/ROM.bin"), "r") as ROM:

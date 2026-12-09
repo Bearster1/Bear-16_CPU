@@ -77,9 +77,44 @@ function popCommandStack():
 commandREAD:
     call keyboardGetString(4)
 
-    call print(KeyboardInputStart)
+    call stringToInt(KeyboardInputStart)
+    ; top of the stack has the first address
 
     call keyboardClearString(4)
+
+    call outChar(":")
+
+    call keyboardGetString(4)
+
+    call stringToInt(KeyboardInputStart)
+    ; top of the stack has the second address
+
+    call keyboardClearString(4)
+
+    call outChar("\n")
+
+    POP r1
+    var commandREADNum1(r1)
+    POP r2
+    var commandREADNum2(r2)
+    if commandREADBoundSafety(commandREADNum1 <= commandREADNum2):
+        RSR
+    endif commandREADBoundSafety()
+
+    for commandREADLoop(r1 - commandREADNum2):
+        POP r1
+        PUSH r1
+
+        r1 = (commandREADNum1 - r1 - 1)
+        LDM r1 r1
+
+        call intToString(r1)
+
+        call print(CastingStackStart)
+        call outChar(" ")
+
+        call clearCastingStack(4)
+    endfor commandREADLoop()
 
     RSR
 

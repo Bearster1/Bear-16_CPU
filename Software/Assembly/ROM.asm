@@ -11,6 +11,8 @@ CommandStackStart   = $0700
 CommandStackEnd     = $0800
 KeyboardInputStart  = $0800
 KeyboardInputEnd    = $0900
+CastingStackStart   = $0900
+CastingStackEnd     = $0A00
 ArraysStart         = $1000
 ArraysEnd           = $2000
 TermOut             = $6002
@@ -25,6 +27,7 @@ KeyboardEnd         = $7100
 start:
     JSR keyboardStartup
     JSR commandStartup
+    JSR castingStartup
     LDR acc BIOSStartup
     PUSH acc
     LDR acc "\n"
@@ -386,9 +389,8 @@ keyboardClearStringLoop:
     JEQ acc keyboardClearStringLoopend
     SUB 1
     PUSH acc
-    LDR acc r0
-    PUSH acc
     JSR popKeyboardInputStack
+        POP r0
     JMP keyboardClearStringLoop
 keyboardClearStringLoopend:
     POP r0
@@ -679,10 +681,74 @@ commandREAD:
     JSR keyboardGetString
     LDR acc KeyboardInputStart
     PUSH acc
-    JSR print
+    JSR stringToInt
     LDR acc 4
     PUSH acc
     JSR keyboardClearString
+    LDR acc ":"
+    PUSH acc
+    JSR outChar
+    LDR acc 4
+    PUSH acc
+    JSR keyboardGetString
+    LDR acc KeyboardInputStart
+    PUSH acc
+    JSR stringToInt
+    LDR acc 4
+    PUSH acc
+    JSR keyboardClearString
+    LDR acc "\n"
+    PUSH acc
+    JSR outChar
+    POP r1
+    LDR acc r1
+    STM acc $0507
+    POP r2
+    LDR acc r2
+    STM acc $0508
+commandREADBoundSafety:
+    LDM acc $0507
+    PUSH r0
+    LDM r0 $0508
+    SUB r0
+    POP r0
+    JLE acc commandREADBoundSafetytrue
+    JMP commandREADBoundSafetyend
+commandREADBoundSafetytrue:
+        RSR
+commandREADBoundSafetyend:
+    LDR acc r1
+    PUSH r0
+    LDM r0 $0508
+    SUB r0
+    POP r0
+    PUSH acc
+commandREADLoop:
+    POP acc
+    JEQ acc commandREADLoopend
+    SUB 1
+    PUSH acc
+        POP r1
+        PUSH r1
+    LDM acc $0507
+    SUB r1
+    SUB 1
+    LDR r1 acc
+        LDM r1 r1
+    LDR acc r1
+    PUSH acc
+    JSR intToString
+    LDR acc CastingStackStart
+    PUSH acc
+    JSR print
+    LDR acc " "
+    PUSH acc
+    JSR outChar
+    LDR acc 4
+    PUSH acc
+    JSR clearCastingStack
+    JMP commandREADLoop
+commandREADLoopend:
     RSR
 commandEDIT:
     LDR acc CommandWordEDIT
@@ -709,6 +775,233 @@ CommandAddresses:
 .word commandEDIT
 .word commandJUMP
 .word 0
+CastingStackStart   = $0900
+CastingStackEnd     = $0A00
+castingStartup:
+    POP r0
+    PUSH r0
+    LDR acc CastingStackStart
+    STM acc $0509
+    POP r0
+    PUSH r0
+    RSR
+stringToInt:
+    POP r0
+    POP r1
+    PUSH r0
+    LDR acc $0000
+    STM acc $050a
+    LDR acc $0000
+    STM acc $0501
+    LDR acc 4
+    PUSH acc
+stringToIntLoop:
+    POP acc
+    JEQ acc stringToIntLoopend
+    SUB 1
+    PUSH acc
+        LDM r0 r1
+stringToIntCheckDigit:
+    LDR acc r0
+    SUB $30
+    JLT acc stringToIntCheckDigitend
+    LDR acc r0
+    SUB $39
+    JGT acc stringToIntCheckDigitend
+    JMP stringToIntCheckDigittrue
+stringToIntCheckDigittrue:
+    LDR acc r0
+    SUB $30
+    LDR r0 acc
+    LDM acc $0501
+    LTS 4
+    ADD r0
+    STM acc $0501
+stringToIntCheckDigitend:
+stringToIntCheckHexit:
+    LDR acc r0
+    SUB $41
+    JLT acc stringToIntCheckHexitend
+    LDR acc r0
+    SUB $46
+    JGT acc stringToIntCheckHexitend
+    JMP stringToIntCheckHexittrue
+stringToIntCheckHexittrue:
+    LDR acc r0
+    SUB $37
+    LDR r0 acc
+    LDM acc $0501
+    LTS 4
+    ADD r0
+    STM acc $0501
+stringToIntCheckHexitend:
+    LDR acc r1
+    ADD 1
+    LDR r1 acc
+    JMP stringToIntLoop
+stringToIntLoopend:
+    POP r0
+    LDM acc $0501
+    PUSH acc
+    PUSH r0
+    RSR
+intToString:
+    POP r0
+    POP r1
+    PUSH r0
+    LDR acc $0000
+    STM acc $050b
+    LDR acc r1
+    STM acc $0501
+    LDR acc 4
+    PUSH acc
+intToStringLoop:
+    POP acc
+    JEQ acc intToStringLoopend
+    SUB 1
+    PUSH acc
+    LDM acc $0501
+    AND $F
+    LDR r1 acc
+intToStringCheckDigit:
+    LDR acc r1
+    SUB 0
+    JLT acc intToStringCheckDigitend
+    LDR acc r1
+    SUB 9
+    JGT acc intToStringCheckDigitend
+    JMP intToStringCheckDigittrue
+intToStringCheckDigittrue:
+    LDR acc r1
+    ADD $30
+    LDR r1 acc
+    LDR acc r1
+    PUSH acc
+    JSR pushCastingStack
+intToStringCheckDigitend:
+intToStringCheckHexit:
+    LDR acc r1
+    SUB $A
+    JLT acc intToStringCheckHexitend
+    LDR acc r1
+    SUB $F
+    JGT acc intToStringCheckHexitend
+    JMP intToStringCheckHexittrue
+intToStringCheckHexittrue:
+    LDR acc r1
+    ADD $37
+    LDR r1 acc
+    LDR acc r1
+    PUSH acc
+    JSR pushCastingStack
+intToStringCheckHexitend:
+    LDM acc $0501
+    RTS 4
+    STM acc $0501
+    LDM acc $0501
+    LDR r0 acc
+    JMP intToStringLoop
+intToStringLoopend:
+    JSR popCastingStack
+    JSR popCastingStack
+    JSR popCastingStack
+    JSR popCastingStack
+    POP r3
+    POP r4
+    POP r5
+    POP r6
+    LDR acc r6
+    PUSH acc
+    JSR pushCastingStack
+    LDR acc r5
+    PUSH acc
+    JSR pushCastingStack
+    LDR acc r4
+    PUSH acc
+    JSR pushCastingStack
+    LDR acc r3
+    PUSH acc
+    JSR pushCastingStack
+    POP r0
+    PUSH r0
+    RSR
+clearCastingStack:
+    POP r0
+    POP r1
+    PUSH r0
+    LDR acc r1
+    PUSH acc
+clearCastingStackLoop:
+    POP acc
+    JEQ acc clearCastingStackLoopend
+    SUB 1
+    PUSH acc
+    JSR popCastingStack
+        POP r0
+    JMP clearCastingStackLoop
+clearCastingStackLoopend:
+    POP r0
+    PUSH r0
+    RSR
+pushCastingStack:
+    POP r0
+    POP r1
+    PUSH r0
+    LDM acc $0509
+    LDR r2 acc
+castingCheckBackspace:
+    LDR acc r1
+    SUB "\b"
+    JEQ acc castingCheckBackspacetrue
+    JMP castingCheckBackspaceend
+castingCheckBackspacetrue:
+    JSR popCastingStack
+        POP r1
+    POP r0
+    PUSH r0
+    RSR
+castingCheckBackspaceend:
+    STM r1 r2
+    LDM acc $0509
+    ADD 1
+    STM acc $0509
+castingPointerPushReset:
+    LDM acc $0509
+    SUB CastingStackEnd
+    JEQ acc castingPointerPushResettrue
+    JMP castingPointerPushResetend
+castingPointerPushResettrue:
+    LDR acc CastingStackStart
+    STM acc $0509
+castingPointerPushResetend:
+    POP r0
+    PUSH r0
+    RSR
+popCastingStack:
+    POP r0
+    PUSH r0
+    LDM acc $0509
+    SUB 1
+    STM acc $0509
+    LDM acc $0509
+    LDR r2 acc
+    LDM r1 r2
+    *STM r2 $0000
+castingPointerPopReset:
+    LDM acc $0509
+    SUB CastingStackStart
+    ADD 1
+    JEQ acc castingPointerPopResettrue
+    JMP castingPointerPopResetend
+castingPointerPopResettrue:
+    LDR acc CastingStackStart
+    STM acc $0509
+castingPointerPopResetend:
+    POP r0
+    LDR acc r1
+    PUSH acc
+    PUSH r0
+    RSR
 BIOSStartup:
 .zstring "Bear-BIOS"
 LineCall:

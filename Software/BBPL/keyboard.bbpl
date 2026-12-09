@@ -78,7 +78,8 @@ function keyboardGetString(r1):
 
 function keyboardClearString(r1):
     for keyboardClearStringLoop(r1):
-        call popKeyboardInputStack(r0)
+        call popKeyboardInputStack()
+        POP r0
     endfor keyboardClearStringLoop()
 
     return keyboardClearString()
