@@ -796,16 +796,20 @@ CommandWords:
 .word CommandWordREAD
 .word CommandWordEDIT
 .word CommandWordJUMP
+.word CommandWordCALC
 CommandWordREAD:
 .zstring "READ" 
 CommandWordEDIT:
 .zstring "EDIT" 
 CommandWordJUMP:
 .zstring "JUMP" 
+CommandWordCALC:
+.zstring "CALC" 
 CommandAddresses:
 .word commandREAD
 .word commandEDIT
 .word commandJUMP
+.word calculator
 .word 0
 CastingStackStart   = $0900
 CastingStackEnd     = $0A00
@@ -1461,5 +1465,217 @@ notepadPointerPopResetend:
     POP r0
     LDR acc r1
     PUSH acc
+    PUSH r0
+    RSR
+calculator:
+    LDR acc 4
+    PUSH acc
+    JSR keyboardGetString
+    LDR acc KeyboardInputStart
+    PUSH acc
+    JSR stringToInt
+    LDR acc 4
+    PUSH acc
+    JSR keyboardClearString
+    JSR keyboardGetChar
+    LDR acc 4
+    PUSH acc
+    JSR keyboardGetString
+    LDR acc KeyboardInputStart
+    PUSH acc
+    JSR stringToInt
+    LDR acc 4
+    PUSH acc
+    JSR keyboardClearString
+    LDR acc "="
+    PUSH acc
+    JSR outChar
+    POP r4 
+    POP r5 
+    POP r6 
+    LDR acc r4
+    STM acc $050e
+    LDR acc r5
+    STM acc $050f
+    LDR acc r6
+    STM acc $0510
+    LDM acc $0510
+    PUSH r0
+    LDM r0 $050e
+    ADD r0
+    POP r0
+    PUSH acc
+    LDR acc "+"
+    PUSH acc
+    LDM acc $050f
+    PUSH acc
+    JSR calculatorCheckSymbol
+    LDM acc $0510
+    PUSH r0
+    LDM r0 $050e
+    SUB r0
+    POP r0
+    PUSH acc
+    LDR acc "-"
+    PUSH acc
+    LDM acc $050f
+    PUSH acc
+    JSR calculatorCheckSymbol
+    LDM acc $0510
+    PUSH r0
+    LDM r0 $050e
+    AND r0
+    POP r0
+    PUSH acc
+    LDR acc "&"
+    PUSH acc
+    LDM acc $050f
+    PUSH acc
+    JSR calculatorCheckSymbol
+    LDM acc $0510
+    PUSH r0
+    LDM r0 $050e
+    OR r0
+    POP r0
+    PUSH acc
+    LDR acc "|"
+    PUSH acc
+    LDM acc $050f
+    PUSH acc
+    JSR calculatorCheckSymbol
+    LDM acc $0510
+    PUSH r0
+    LDM r0 $050e
+    XOR r0
+    POP r0
+    PUSH acc
+    LDR acc "^"
+    PUSH acc
+    LDM acc $050f
+    PUSH acc
+    JSR calculatorCheckSymbol
+    LDM acc $0510
+    PUSH r0
+    LDM r0 $050e
+    RTS r0
+    POP r0
+    PUSH acc
+    LDR acc ">"
+    PUSH acc
+    LDM acc $050f
+    PUSH acc
+    JSR calculatorCheckSymbol
+    LDM acc $0510
+    PUSH r0
+    LDM r0 $050e
+    LTS r0
+    POP r0
+    PUSH acc
+    LDR acc "<"
+    PUSH acc
+    LDM acc $050f
+    PUSH acc
+    JSR calculatorCheckSymbol
+calculatorCheckSymbolMult:
+    LDM acc $050f
+    SUB "*"
+    JEQ acc calculatorCheckSymbolMulttrue
+    JMP calculatorCheckSymbolMultend
+calculatorCheckSymbolMulttrue:
+    LDR acc $0000
+    STM acc $0511
+    LDR acc $0000
+    STM acc $0501
+    LDM acc $050e
+    PUSH acc
+calculatorMult:
+    POP acc
+    JEQ acc calculatorMultend
+    SUB 1
+    PUSH acc
+    LDM acc $0501
+    PUSH r0
+    LDM r0 $0510
+    ADD r0
+    POP r0
+    STM acc $0501
+    JMP calculatorMult
+calculatorMultend:
+    LDM acc $0501
+    PUSH acc
+    LDR acc "*"
+    PUSH acc
+    LDM acc $050f
+    PUSH acc
+    JSR calculatorCheckSymbol
+calculatorCheckSymbolMultend:
+calculatorCheckSymbolDiv:
+    LDM acc $050f
+    SUB "/"
+    JEQ acc calculatorCheckSymbolDivtrue
+    JMP calculatorCheckSymbolDivend
+calculatorCheckSymbolDivtrue:
+    LDM acc $0510
+    STM acc $0501
+    LDR acc $0000
+    STM acc $0512
+    LDR acc $0000
+    STM acc $0502
+calculatorDiv:
+    LDM acc $0501
+    SUB 0
+    JGT acc calculatorDivtrue
+    JMP calculatorDivend
+calculatorDivtrue:
+    LDM acc $0501
+    PUSH r0
+    LDM r0 $050e
+    SUB r0
+    POP r0
+    STM acc $0501
+    LDM acc $0502
+    ADD 1
+    STM acc $0502
+    JMP calculatorDiv
+calculatorDivend:
+    LDM acc $0502
+    PUSH acc
+    LDR acc "/"
+    PUSH acc
+    LDM acc $050f
+    PUSH acc
+    JSR calculatorCheckSymbol
+calculatorCheckSymbolDivend:
+    POP r0
+    PUSH r0
+    RSR
+calculatorCheckSymbol:
+    POP r0
+    POP r3
+    POP r2
+    POP r1
+    PUSH r0
+calculatorCheckSymbolStatement:
+    LDR acc r2
+    SUB r3
+    JEQ acc calculatorCheckSymbolStatementtrue
+    JMP calculatorCheckSymbolStatementend
+calculatorCheckSymbolStatementtrue:
+    LDR acc r1
+    PUSH acc
+    JSR intToString
+    LDR acc CastingStackStart
+    PUSH acc
+    JSR print
+    LDR acc "\n"
+    PUSH acc
+    JSR outChar
+    LDR acc 4
+    PUSH acc
+    JSR clearCastingStack
+        POP r0
+        JMP calculator
+calculatorCheckSymbolStatementend:
+    POP r0
     PUSH r0
     RSR

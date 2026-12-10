@@ -1,0 +1,62 @@
+calculator:
+    call keyboardGetString(4)
+    call stringToInt(KeyboardInputStart)
+    call keyboardClearString(4)
+    call keyboardGetChar()
+    call keyboardGetString(4)
+    call stringToInt(KeyboardInputStart)
+    call keyboardClearString(4)
+    call outChar("=")
+
+    POP r4 ; Get num 2
+    POP r5 ; Get operator
+    POP r6 ; Get num 1
+
+    var calculatorNum2(r4)
+    var calculatorOperator(r5)
+    var calculatorNum1(r6)
+
+    call calculatorCheckSymbol(calculatorNum1 + calculatorNum2, "+", calculatorOperator)
+    call calculatorCheckSymbol(calculatorNum1 - calculatorNum2, "-", calculatorOperator)
+    call calculatorCheckSymbol(calculatorNum1 & calculatorNum2, "&", calculatorOperator)
+    call calculatorCheckSymbol(calculatorNum1 | calculatorNum2, "|", calculatorOperator)
+    call calculatorCheckSymbol(calculatorNum1 ^ calculatorNum2, "^", calculatorOperator)
+    call calculatorCheckSymbol(calculatorNum1 >> calculatorNum2, ">", calculatorOperator)
+    call calculatorCheckSymbol(calculatorNum1 << calculatorNum2, "<", calculatorOperator)
+
+    if calculatorCheckSymbolMult(calculatorOperator = "*"):
+        var Temp1($0000)
+        Temp1 = ($0000)
+        for calculatorMult(calculatorNum2):
+            Temp1 = (Temp1 + calculatorNum1)
+        endfor calculatorMult()
+        call calculatorCheckSymbol(Temp1, "*", calculatorOperator)
+    endif calculatorCheckSymbolMult()
+
+    if calculatorCheckSymbolDiv(calculatorOperator = "/"):
+        Temp1 = (calculatorNum1)
+        var Temp2($0000)
+        Temp2 = ($0000)
+        while calculatorDiv(Temp1 > 0):
+            Temp1 = (Temp1 - calculatorNum2)
+            Temp2 = (Temp2 + 1)
+        endfor calculatorDiv()
+        call calculatorCheckSymbol(Temp2, "/", calculatorOperator)
+    endif calculatorCheckSymbolDiv()
+
+    return calculator()
+
+function calculatorCheckSymbol(r1, r2, r3):
+    ; r1 is the result of the calculation
+    ; r2 is the operator the program inputs
+    ; r3 is the operator the user inputs
+    if calculatorCheckSymbolStatement(r2 = r3):
+        call intToString(r1)
+        call print(CastingStackStart)
+        call outChar("\n")
+        call clearCastingStack(4)
+        POP r0
+        JMP calculator
+    endif calculatorCheckSymbolStatement()
+
+    return calculatorCheckSymbol()

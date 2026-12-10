@@ -150,6 +150,7 @@ CommandWords: ; All of the numbers are in hex
 .word CommandWordREAD
 .word CommandWordEDIT
 .word CommandWordJUMP
+.word CommandWordCALC
 
 CommandWordREAD:
 .zstring "READ" ; READ command: Outputs all the data between two addresses. e.g. READ and then in the input typing 8000 and then in the second input typing 8100 would print out every data point in addresses 8000-8100 (Technically 80FF)
@@ -157,9 +158,12 @@ CommandWordEDIT:
 .zstring "EDIT" ; EDIT command: Allows you to change the data at an address. e.g. EDIT and then in the input typing 1000 and then in the second input typing 1234 would store 1234 at the address 1000
 CommandWordJUMP:
 .zstring "JUMP" ; JUMP command: Jumps to the address and runs that program. e.g. JUMP and then in the input typing 9000 would jump to the address 9000 and run that program, once it is finished it will return to the BIOS
+CommandWordCALC:
+.zstring "CALC" ; CALC command: Executes the calculator
 
 CommandAddresses:
 .word commandREAD
 .word commandEDIT
 .word commandJUMP
+.word calculator
 .word 0

@@ -39,7 +39,7 @@ import shlex
 
 # To do ESC in characters and zstrings you do \e
 
-labelInjection = "tictactoe" # This is just used to print the address of a label when needed.
+labelInjection = "" # This is just used to print the address of a label when needed.
 
 def word(number: str, labels: dict, consts: dict) -> int:
     if number in labels:
